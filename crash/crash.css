@@ -42,7 +42,7 @@ body { overflow-x: hidden; }
   align-items: center;
   gap: 6px;
 }
-.icon-btn, .shop-pill, .balance-pill, .bet-step, .action-btn, .toggle {
+.icon-btn, .shop-btn, .balance-pill, .bet-step, .action-btn, .toggle {
   border: 0;
   cursor: pointer;
   font: inherit;
@@ -85,7 +85,7 @@ body { overflow-x: hidden; }
 .burger::before { top: -5px; }
 .burger::after { top: 5px; }
 
-.balance-pill, .shop-pill {
+.balance-pill {
   height: 38px;
   border-radius: 999px;
   background: var(--navy-2);
@@ -96,13 +96,43 @@ body { overflow-x: hidden; }
   padding: 0 12px;
   text-decoration: none;
   white-space: nowrap;
+  min-width: 0;
+  flex: 0 1 auto;
+  justify-content: center;
+  margin-right: auto;
 }
-.balance-pill { min-width: 0; flex: 0 1 auto; justify-content: center; margin-right: auto; }
-.shop-pill {
-  color: #d7def5;
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  padding: 0 10px;
+.shop-btn {
+  height: 38px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  border-radius: 8px;
+  overflow: hidden;
+  line-height: 0;
+  box-shadow: 0 0 10px rgba(255, 64, 180, 0.35), 0 0 14px rgba(70, 140, 255, 0.22);
+}
+.shop-btn picture,
+.shop-btn img {
+  display: block;
+  height: 38px;
+  width: auto;
+}
+.shop-btn img {
+  image-rendering: auto;
+}
+.shop-btn .shop-still { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .shop-btn picture { display: none; }
+  .shop-btn .shop-still { display: block; }
+}
+@media (max-width: 360px) {
+  .topbar { gap: 4px; }
+  .icon-btn { width: 34px; height: 34px; }
+  .balance-pill { height: 34px; padding: 0 8px; }
+  .shop-btn,
+  .shop-btn picture,
+  .shop-btn img { height: 34px; }
 }
 .coin {
   width: 16px;
