@@ -364,6 +364,14 @@
       w2.easterEgg = true; w2.tokens += 500000; saveWallet(w2);
       return ok({ success: true, alreadyClaimed: false, tokensAwarded: 500000, adTokens: w2.tokens, message: "Pepe says: HODL! 500,000 tokens are yours." });
     }
+    if (path === "/api/game/watch-ad-reward") {
+      var w3 = wallet(), nowAd = Date.now(), cooldown = 90000, reward = 100;
+      if (w3.lastWatchAd && nowAd - w3.lastWatchAd < cooldown) {
+        return ok({ success: false, tokensEarned: 0, adTokens: w3.tokens, cooldownMs: cooldown - (nowAd - w3.lastWatchAd), message: "Come back after the cooldown for more free coins." });
+      }
+      w3.tokens += reward; w3.lastWatchAd = nowAd; saveWallet(w3);
+      return ok({ success: true, tokensEarned: reward, adTokens: w3.tokens, cooldownMs: cooldown, message: "Free coins added." });
+    }
     if (path.indexOf("/api/mines/") === 0) return mines(path.slice(10), body);
     if (path === "/api/plinko/drop") return plinko(body);
     if (path === "/api/coinflip/flip") return coinflip(body);

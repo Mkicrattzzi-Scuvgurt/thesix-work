@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover" />
+    <title>Rainborough Crash: Alley Escape</title>
+    <meta name="description" content="Rainborough Crew Alley Escape: place a token bet, ride the raccoon up the alley sky, and cash out before the crash." />
+    <link rel="icon" type="image/png" sizes="32x32" href="/dandelion-icon-32.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/crash/crash.css" />
+    <script src="/local-api.js"></script>
+    <script src="/crash/ad-config.js"></script>
+  </head>
+  <body>
+    <div class="app" id="app">
+      <header class="topbar">
+        <button class="icon-btn" id="btn-games" type="button" aria-label="Games menu">
+          <span class="grid-icon" aria-hidden="true"></span>
+        </button>
+        <div class="balance-pill" id="balance-pill" title="Token balance">
+          <span class="coin" aria-hidden="true"></span>
+          <span id="balance-text">0</span>
+        </div>
+        <button class="icon-btn" id="btn-trophy" type="button" aria-label="Round history and fairness">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v2h3v3c0 2.4-1.7 4.4-4 4.9V16h2v2H6v-2h2v-2.1C5.7 13.4 4 11.4 4 9V6h3V4zm0 4H6v1c0 1.3.8 2.4 2 2.8V8zm10 0v3.8c1.2-.4 2-1.5 2-2.8V8h-1zM9 20h6v2H9v-2z"/></svg>
+        </button>
+        <button class="icon-btn gift-btn" id="btn-gift" type="button" aria-label="Watch for free coins">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8h-2.2A3 3 0 0 0 12 5.2 3 3 0 0 0 6.2 8H4v4h1v8h14v-8h1V8zM9 7a1 1 0 1 1 2 0v1H9V7zm4 0a1 1 0 1 1 2 0v1h-2V7zM6 10h5v2H6v-2zm7 0h5v2h-5v-2zM7 14h4v4H7v-4zm6 0h4v4h-4v-4z"/></svg>
+          <span class="gift-dot" id="gift-dot" hidden></span>
+        </button>
+        <a class="shop-pill" id="shop-link" href="https://shop.thesix.work" target="_blank" rel="noopener noreferrer">+ SHOP</a>
+        <button class="icon-btn" id="btn-menu" type="button" aria-label="Menu">
+          <span class="burger" aria-hidden="true"></span>
+        </button>
+      </header>
+
+      <section class="panel" id="panel" data-phase="waiting">
+        <div class="stars" aria-hidden="true"></div>
+        <canvas id="trail" aria-hidden="true"></canvas>
+        <div class="mult-wrap">
+          <div class="crash-label" id="crash-label" hidden>CRASHED</div>
+          <div class="multiplier" id="multiplier">1.00x</div>
+          <div class="phase-note" id="phase-note">Place a bet, then launch</div>
+        </div>
+        <div class="flyer" id="flyer">
+          <img id="raccoon" src="/games/rainborough/crash-raccoon-wait.png" alt="Rainborough Crew raccoon" />
+        </div>
+      </section>
+
+      <div class="auto-row">
+        <span>Auto Launch</span>
+        <button class="toggle" id="auto-toggle" type="button" role="switch" aria-checked="false" aria-label="Auto Launch">
+          <span class="knob"></span>
+        </button>
+      </div>
+
+      <div class="bet-row">
+        <button class="bet-step" id="bet-minus" type="button" aria-label="Decrease bet">−</button>
+        <div class="bet-mid">
+          <span class="bet-label">BET</span>
+          <span class="coin" aria-hidden="true"></span>
+          <span id="bet-amount">10</span>
+        </div>
+        <button class="bet-step" id="bet-plus" type="button" aria-label="Increase bet">+</button>
+      </div>
+
+      <button class="action-btn launch" id="action-btn" type="button">LAUNCH</button>
+      <p class="status-line" id="status-line" role="status"></p>
+    </div>
+
+    <aside class="banner-slot" id="banner-slot" aria-label="Banner advertisement slot">
+      <div class="banner-placeholder" id="banner-placeholder">
+        <strong>Banner ad slot · 320×50</strong>
+        <span>Empty — ready for Google AdSense</span>
+      </div>
+    </aside>
+
+    <div class="sheet" id="sheet" hidden>
+      <div class="sheet-backdrop" data-close-sheet></div>
+      <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+        <div class="sheet-head">
+          <h2 id="sheet-title">Menu</h2>
+          <button class="icon-btn" type="button" data-close-sheet aria-label="Close">×</button>
+        </div>
+        <div class="sheet-body" id="sheet-body"></div>
+      </div>
+    </div>
+
+    <script src="/crash/crash.js"></script>
+  </body>
+</html>
