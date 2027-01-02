@@ -8,6 +8,7 @@
 
   var els = {
     panel: document.getElementById("panel"),
+    scene: document.getElementById("scene"),
     trail: document.getElementById("trail"),
     multiplier: document.getElementById("multiplier"),
     crashLabel: document.getElementById("crash-label"),
@@ -209,6 +210,10 @@
     var cashValue = Math.round(stake * payoutMult);
 
     els.panel.setAttribute("data-phase", phase);
+    var sceneSrc = (phase === "flying" || phase === "crashed")
+      ? "/games/rainborough/bg-scroll-alley-sky-space.jpg"
+      : "/games/rainborough/bg-alley.jpg";
+    if (els.scene.getAttribute("src") !== sceneSrc) els.scene.src = sceneSrc;
     els.balance.textContent = fmt(tokens);
     els.multiplier.textContent = Number(mult).toFixed(2) + "x";
     els.crashLabel.hidden = phase !== "crashed";
