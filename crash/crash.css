@@ -428,6 +428,46 @@ body { overflow-x: hidden; }
   padding: 12px 14px;
   font: inherit;
 }
+.sheet-body a.game-entry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sheet-body a.game-entry svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: #7dd3fc;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.redeem-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #1c2644;
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.redeem-form label {
+  font-size: 13px;
+  color: #d5dcf3;
+}
+.redeem-form input {
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  background: #12182c;
+  color: #fff;
+  font: inherit;
+  padding: 10px 12px;
+}
+.redeem-form .sheet-link {
+  text-align: center;
+  background: #243056;
+}
 .muted { color: var(--muted); font-weight: 700; font-size: 13px; line-height: 1.45; }
 .ad-slot-box {
   min-height: 180px;
