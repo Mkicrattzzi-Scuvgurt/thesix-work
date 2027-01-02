@@ -78,28 +78,30 @@
   }
 
   function curvePoint(t, w, h) {
-    var x0 = w * 0.08, y0 = h * 0.86;
-    var x1 = w * 0.34, y1 = h * 0.78;
-    var x2 = w * 0.62, y2 = h * 0.42;
+    var x0 = w * 0.03, y0 = h * 0.93;
+    var x1 = w * 0.20, y1 = h * 0.86;
+    var x2 = w * 0.46, y2 = h * 0.62;
+    var x3 = w * 0.78, y3 = h * 0.34;
     var u = 1 - t;
     return {
-      x: u * u * x0 + 2 * u * t * x1 + t * t * x2,
-      y: u * u * y0 + 2 * u * t * y1 + t * t * y2
+      x: u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3,
+      y: u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3
     };
   }
 
   function flightT(mult) {
     var m = Math.max(1, Number(mult) || 1);
-    return Math.max(0.28, Math.min(0.96, 1 - Math.exp(-(m - 1) * 1.05)));
+    return Math.max(0.34, Math.min(0.96, 1 - Math.exp(-(m - 1) * 1.28)));
   }
 
   function placeFlyer(left, top) {
     var w = els.panel.clientWidth;
     var h = els.panel.clientHeight;
-    var flyerW = els.flyer.offsetWidth || Math.min(w * 0.5, 198);
+    var flying = els.panel.getAttribute("data-phase") === "flying" || els.panel.getAttribute("data-phase") === "crashed";
+    var flyerW = els.flyer.offsetWidth || Math.min(w * (flying ? 0.20 : 0.58), flying ? 78 : 220);
     var flyerH = els.flyer.offsetHeight || flyerW;
     var halfW = flyerW / 2;
-    var topAnchor = flyerH * 0.72;
+    var topAnchor = flyerH * (flying ? 0.88 : 0.72);
     var minLeft = halfW + 8;
     var maxLeft = Math.max(minLeft, w - halfW - 8);
     var minTop = topAnchor + 8;
@@ -122,56 +124,57 @@
     ctx.beginPath();
     var p0 = curvePoint(0, w, h);
     ctx.moveTo(p0.x, p0.y);
-    for (var i = 1; i <= 48; i++) {
-      var p = curvePoint((tEnd * i) / 48, w, h);
+    for (var i = 1; i <= 64; i++) {
+      var p = curvePoint((tEnd * i) / 64, w, h);
       ctx.lineTo(p.x, p.y);
     }
     ctx.lineTo(curvePoint(tEnd, w, h).x, h);
     ctx.lineTo(p0.x, h);
     ctx.closePath();
-    var fill = ctx.createLinearGradient(0, h * 0.4, 0, h);
+    var fill = ctx.createLinearGradient(0, h * 0.32, 0, h);
     if (crashed) {
-      fill.addColorStop(0, "rgba(170, 176, 190, 0.22)");
-      fill.addColorStop(1, "rgba(90, 96, 112, 0.04)");
+      fill.addColorStop(0, "rgba(176, 182, 196, 0.42)");
+      fill.addColorStop(1, "rgba(90, 96, 112, 0.06)");
     } else {
-      fill.addColorStop(0, "rgba(240, 193, 77, 0.28)");
-      fill.addColorStop(1, "rgba(240, 193, 77, 0.02)");
+      fill.addColorStop(0, "rgba(240, 193, 77, 0.55)");
+      fill.addColorStop(0.45, "rgba(196, 146, 48, 0.22)");
+      fill.addColorStop(1, "rgba(240, 193, 77, 0.04)");
     }
     ctx.fillStyle = fill;
     ctx.fill();
 
     ctx.beginPath();
     ctx.moveTo(p0.x, p0.y);
-    for (var j = 1; j <= 48; j++) {
-      var q = curvePoint((tEnd * j) / 48, w, h);
+    for (var j = 1; j <= 64; j++) {
+      var q = curvePoint((tEnd * j) / 64, w, h);
       ctx.lineTo(q.x, q.y);
     }
-    ctx.strokeStyle = crashed ? "rgba(168, 174, 188, 0.9)" : "#f0c14d";
-    ctx.lineWidth = 5;
+    ctx.strokeStyle = crashed ? "rgba(176, 182, 196, 0.92)" : "#f0c14d";
+    ctx.lineWidth = 4;
     ctx.lineCap = "round";
-    ctx.shadowColor = crashed ? "transparent" : "rgba(240, 193, 77, 0.7)";
-    ctx.shadowBlur = crashed ? 0 : 12;
+    ctx.lineJoin = "round";
+    ctx.shadowColor = crashed ? "transparent" : "rgba(240, 193, 77, 0.75)";
+    ctx.shadowBlur = crashed ? 0 : 10;
     ctx.stroke();
     ctx.shadowBlur = 0;
 
+    var tip = curvePoint(tEnd, w, h);
     if (crashed) {
       if (!fallStarted) {
-        var crashTip = curvePoint(tEnd, w, h);
         els.flyer.style.transition = "none";
-        placeFlyer(crashTip.x + 10, crashTip.y - 46);
+        placeFlyer(tip.x, tip.y);
         els.flyer.style.opacity = "1";
         fallStarted = true;
         requestAnimationFrame(function () {
           els.flyer.style.transition = "";
-          els.flyer.style.left = "54%";
-          els.flyer.style.top = "118%";
-          els.flyer.style.opacity = "0";
+          els.flyer.style.left = Math.min(w * 0.62, tip.x + w * 0.08) + "px";
+          els.flyer.style.top = Math.min(h * 0.96, tip.y + h * 0.28) + "px";
+          els.flyer.style.opacity = "1";
         });
       }
       return;
     }
-    var tip = curvePoint(tEnd, w, h);
-    placeFlyer(tip.x + 10, tip.y - 46);
+    placeFlyer(tip.x, tip.y);
     els.flyer.style.opacity = "1";
   }
 

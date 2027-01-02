@@ -41,6 +41,7 @@ body { overflow-x: hidden; }
   display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
 }
 .icon-btn, .shop-btn, .balance-pill, .bet-step, .action-btn, .toggle {
   border: 0;
@@ -102,21 +103,22 @@ body { overflow-x: hidden; }
   margin-right: auto;
 }
 .shop-btn {
-  height: 38px;
+  height: 34px;
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   text-decoration: none;
-  border-radius: 8px;
-  overflow: hidden;
+  border-radius: 6px;
+  overflow: visible;
   line-height: 0;
   box-shadow: 0 0 10px rgba(255, 64, 180, 0.35), 0 0 14px rgba(70, 140, 255, 0.22);
 }
 .shop-btn picture,
 .shop-btn img {
   display: block;
-  height: 38px;
+  height: 34px;
   width: auto;
+  max-width: none;
 }
 .shop-btn img {
   image-rendering: auto;
@@ -126,13 +128,26 @@ body { overflow-x: hidden; }
   .shop-btn picture { display: none; }
   .shop-btn .shop-still { display: block; }
 }
-@media (max-width: 360px) {
+@media (max-width: 390px) {
+  .app { padding-left: 8px; padding-right: 8px; }
   .topbar { gap: 4px; }
-  .icon-btn { width: 34px; height: 34px; }
-  .balance-pill { height: 34px; padding: 0 8px; }
+  .icon-btn { width: 32px; height: 32px; }
+  .icon-btn svg { width: 16px; height: 16px; }
+  .balance-pill { height: 32px; padding: 0 8px; font-size: 14px; }
   .shop-btn,
   .shop-btn picture,
-  .shop-btn img { height: 34px; }
+  .shop-btn img { height: 30px; }
+}
+@media (max-width: 340px) {
+  .app { padding-left: 6px; padding-right: 6px; }
+  .topbar { gap: 3px; }
+  .icon-btn { width: 28px; height: 28px; }
+  .icon-btn svg { width: 14px; height: 14px; }
+  .balance-pill { height: 28px; padding: 0 6px; font-size: 12px; gap: 4px; }
+  .coin { width: 13px; height: 13px; }
+  .shop-btn,
+  .shop-btn picture,
+  .shop-btn img { height: 26px; }
 }
 .coin {
   width: 16px;
@@ -204,7 +219,7 @@ body { overflow-x: hidden; }
   margin-bottom: 2px;
 }
 .multiplier {
-  font-size: clamp(52px, 16vw, 76px);
+  font-size: clamp(62px, 19vw, 88px);
   line-height: 0.95;
   font-weight: 900;
   letter-spacing: -0.03em;
@@ -221,12 +236,17 @@ body { overflow-x: hidden; }
 .flyer {
   position: absolute;
   z-index: 4;
-  width: min(50%, 198px);
+  width: min(58%, 220px);
   transform: translate(-50%, -72%);
   left: 46%;
   top: 74%;
   pointer-events: auto;
   transition: none;
+}
+.panel[data-phase="flying"] .flyer,
+.panel[data-phase="crashed"] .flyer {
+  width: min(20%, 78px);
+  transform: translate(-50%, -88%);
 }
 .flyer img {
   display: block;
@@ -236,7 +256,7 @@ body { overflow-x: hidden; }
   user-select: none;
 }
 .panel[data-phase="crashed"] .flyer {
-  transition: top 0.9s ease-in, left 0.9s ease-in, opacity 0.9s ease-in;
+  transition: top 0.85s ease-in, left 0.85s ease-in, opacity 0.85s ease-in;
 }
 
 .auto-row, .bet-row {
