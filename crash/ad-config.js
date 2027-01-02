@@ -5,5 +5,6 @@ window.RAINBOROUGH_ADS = {
   bannerSlotId: "",
   rewardedSlotId: "",
   watchRewardTokens: 100,
+  startFun: 1000,
   watchCooldownMs: 90000
 };

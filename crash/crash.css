@@ -340,6 +340,19 @@ body { overflow-x: hidden; }
   opacity: 0.55;
   cursor: not-allowed;
 }
+.fun-amt { white-space: nowrap; }
+.fun-tag {
+  font-size: 0.68em;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  margin-right: 0.06em;
+  vertical-align: 0.06em;
+}
+.action-btn .fun-tag { font-size: 0.62em; }
+.rules-page { display: flex; flex-direction: column; gap: 10px; }
+.rules-page h3 { margin: 6px 0 0; font-size: 16px; }
+.rules-page p, .rules-page li { margin: 0; color: #d5dcf3; font-size: 14px; font-weight: 700; line-height: 1.45; }
+.rules-page ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
 .status-line {
   min-height: 1.2em;
   margin: 0;

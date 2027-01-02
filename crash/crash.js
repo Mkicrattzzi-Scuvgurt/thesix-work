@@ -2,9 +2,11 @@
   "use strict";
 
   var ADS = window.RAINBOROUGH_ADS || {};
-  var CREDIT_CAP = 6;
   var BET_KEY = "rainborough_alley_bet";
   var AUTO_KEY = "rainborough_alley_auto";
+  var START_FUN = ADS.startFun || 1000;
+  var DEFAULT_BET = Math.max(1, Math.round(START_FUN * 0.05));
+  var CURVE = { slowRate: 0.05, slowSeconds: 15, maxFlightSeconds: 40, maxCrashMult: 32.5 };
 
   var els = {
     panel: document.getElementById("panel"),
@@ -31,7 +33,9 @@
   };
 
   var state = null;
-  var bet = Math.max(1, parseInt(localStorage.getItem(BET_KEY) || "10", 10) || 10);
+  var storedBet = parseInt(localStorage.getItem(BET_KEY) || "", 10);
+  var bet = storedBet >= 1 ? storedBet : DEFAULT_BET;
+  if (!(bet >= 1)) bet = DEFAULT_BET;
   var autoLaunch = localStorage.getItem(AUTO_KEY) === "1";
   var busy = false;
   var lastPhase = "";
@@ -40,14 +44,11 @@
   var tapTimer = 0;
   var typed = "";
   var watchTimer = 0;
+  var clockSkew = 0;
   var ctx = els.trail.getContext("2d");
 
-  function fmt(n) {
-    n = Number(n) || 0;
-    var abs = Math.abs(n);
-    if (abs >= 1e6) return (n / 1e6).toFixed(2).replace(/\.00$/, "") + "M";
-    if (abs >= 1e4) return (n / 1e3).toFixed(1).replace(/\.0$/, "") + "K";
-    return Math.round(n).toLocaleString();
+  function formatFun(n) {
+    return window.CrashFun.format(n);
   }
 
   function setStatus(msg) {
@@ -61,13 +62,23 @@
 
   function saveBet() {
     localStorage.setItem(BET_KEY, String(bet));
-    els.betAmount.textContent = fmt(bet);
+    els.betAmount.innerHTML = formatFun(bet);
   }
 
   function setAuto(on) {
     autoLaunch = !!on;
     localStorage.setItem(AUTO_KEY, autoLaunch ? "1" : "0");
     els.auto.setAttribute("aria-checked", autoLaunch ? "true" : "false");
+  }
+
+  function betStep(amount) {
+    if (amount >= 1000000) return 100000;
+    if (amount >= 100000) return 10000;
+    if (amount >= 10000) return 1000;
+    if (amount >= 1000) return 100;
+    if (amount >= 100) return 10;
+    if (amount >= 50) return 5;
+    return 1;
   }
 
   function resizeTrail() {
@@ -93,6 +104,29 @@
   function flightT(mult) {
     var m = Math.max(1, Number(mult) || 1);
     return Math.max(0.42, Math.min(0.96, 1 - Math.exp(-(m - 1) * 2.45)));
+  }
+
+  function alleyMult(seconds) {
+    var t = Math.max(0, Number(seconds) || 0);
+    var slowRate = CURVE.slowRate;
+    var slowSeconds = CURVE.slowSeconds;
+    if (t <= slowSeconds) return 1 + slowRate * t;
+    var slowEnd = 1 + slowRate * slowSeconds;
+    var span = CURVE.maxFlightSeconds - slowSeconds;
+    var u = Math.min(1, (t - slowSeconds) / span);
+    return slowEnd * Math.pow(CURVE.maxCrashMult / slowEnd, u);
+  }
+
+  function hundredths(mult) {
+    return Math.floor((Number(mult) || 1) * 100 + 1e-8) / 100;
+  }
+
+  function liveMult() {
+    if (!state) return 1;
+    if (state.phase === "crashed") return hundredths(state.crashedAt || state.multiplier || 1);
+    if (state.phase !== "flying" || !state.flightStartedAt) return hundredths(state.multiplier || 1);
+    var elapsed = Math.max(0, (Date.now() + clockSkew - state.flightStartedAt) / 1000);
+    return hundredths(alleyMult(elapsed));
   }
 
   function placeFlyer(left, top) {
@@ -200,24 +234,24 @@
   function render() {
     if (!state) return;
     var phase = state.phase || "waiting";
-    var mult = phase === "crashed" ? (state.crashedAt || state.multiplier || 1) : (state.multiplier || 1);
+    var mult = liveMult();
     var tokens = state.adTokens || 0;
     var active = state.activeBet;
     var hasLiveBet = !!(active && !active.cashedOut);
     var cashed = !!(active && active.cashedOut);
     var stake = active ? active.adTokensUsed : bet;
-    var payoutMult = Math.min(mult, state.creditCap || CREDIT_CAP);
-    var cashValue = Math.round(stake * payoutMult);
+    var cashValue = stake * mult;
 
     els.panel.setAttribute("data-phase", phase);
     var sceneSrc = (phase === "flying" || phase === "crashed")
       ? "/games/rainborough/bg-scroll-alley-sky-space.jpg"
       : "/games/rainborough/bg-alley.jpg";
     if (els.scene.getAttribute("src") !== sceneSrc) els.scene.src = sceneSrc;
-    els.balance.textContent = fmt(tokens);
+    els.balance.innerHTML = formatFun(tokens);
     els.multiplier.textContent = Number(mult).toFixed(2) + "x";
     els.crashLabel.hidden = phase !== "crashed";
-    els.raccoon.src = spriteFor(phase, !!active);
+    var sprite = spriteFor(phase, !!active);
+    if (els.raccoon.getAttribute("src") !== sprite) els.raccoon.src = sprite;
     els.raccoon.alt = phase === "crashed"
       ? "Rainborough Crew raccoon falling after the crash"
       : phase === "flying"
@@ -241,7 +275,7 @@
 
     if (phase === "flying" && hasLiveBet) {
       els.action.className = "action-btn cashout";
-      els.action.textContent = "CASH OUT " + fmt(cashValue);
+      els.action.innerHTML = "CASH OUT " + formatFun(cashValue);
       els.action.disabled = busy;
       els.phaseNote.textContent = "Cash out before the crash";
     } else if (phase === "flying" && cashed) {
@@ -269,7 +303,7 @@
       els.action.className = "action-btn launch";
       els.action.textContent = "LAUNCH";
       els.action.disabled = busy || !canBet;
-      els.phaseNote.textContent = tokens < bet ? "Not enough tokens for this bet" : "Place a bet, then launch";
+      els.phaseNote.textContent = tokens < bet ? "Not enough FUN$ for this bet" : "Place a bet, then launch";
     }
 
     if (autoLaunch && canBet && !busy) placeBet();
@@ -279,7 +313,9 @@
     return api("/api/game/state").then(function (res) {
       if (!res.ok) throw new Error(res.body.error || "Could not load round");
       state = res.body;
-      if (state.creditCap) CREDIT_CAP = state.creditCap;
+      if (state.serverTime) clockSkew = state.serverTime - Date.now();
+      if (state.curve) CURVE = state.curve;
+      if (state.startFun) START_FUN = state.startFun;
       render();
     }).catch(function (err) {
       setStatus(err.message || "Round unavailable");
@@ -345,19 +381,19 @@
     }).join("") || '<span class="muted">No rounds yet.</span>';
     openSheet("History", [
       '<div class="history-row">' + chips + "</div>",
-      '<p class="muted">Round ' + ((state && state.roundId) || 0) + " · seed hash " + ((state && state.serverSeedHash) || "pending") + "</p>",
-      '<p class="muted">Payouts stop at the ' + CREDIT_CAP.toFixed(1) + "x credit cap, same as the current alley round.</p>"
+      '<p class="muted">Round ' + ((state && state.roundId) || 0) + " · seed hash " + ((state && state.serverSeedHash) || "pending") + "</p>"
     ].join(""));
   }
 
   function mainMenu() {
     openSheet("Alley Escape", [
       '<a href="/api/login?returnTo=/crash/">Sign in</a>',
+      '<a href="/crash/rules.html">How it works</a>',
       '<button class="sheet-link" type="button" id="open-packs">Token packs</button>',
-      '<button class="sheet-link" type="button" id="open-gift">Watch for free coins</button>',
+      '<button class="sheet-link" type="button" id="open-gift">Watch for FUN$</button>',
       '<a href="https://shop.thesix.work" target="_blank" rel="noopener noreferrer">+ SHOP</a>',
       '<a href="/">Back to the main game</a>',
-      '<p class="muted">Rainborough Crash: Alley Escape. Guest tokens stay on this device. Type alley or tap the raccoon five times for the Crew secret.</p>'
+      '<p class="muted">Rainborough Crash: Alley Escape. Guest FUN$ stays on this device. Type alley or tap the raccoon five times for the Crew secret.</p>'
     ].join(""));
     var packs = document.getElementById("open-packs");
     var gift = document.getElementById("open-gift");
@@ -381,15 +417,15 @@
   }
 
   function giftPanel() {
-    var reward = ADS.watchRewardTokens || 100;
+    var reward = (state && state.watchReward) || ADS.watchRewardTokens || 100;
     var slot = ADS.rewardedSlotId || "";
-    openSheet("Free coins", [
+    openSheet("FUN$", [
       '<div class="ad-slot-box" id="reward-ad-slot">',
       slot
         ? '<ins class="adsbygoogle" style="display:block" data-ad-client="' + ADS.publisherId + '" data-ad-slot="' + slot + '" data-ad-format="rectangle"></ins>'
         : "<div><strong>Ad placeholder</strong><br>Real rewarded ad goes here.<br>No fake ad is shown.</div>",
       "</div>",
-      '<p class="muted">Watch the slot, then claim ' + reward + " coins. A cooldown starts after each claim.</p>",
+      '<p class="muted">Watch the slot, then claim ' + formatFun(reward) + ". A cooldown starts after each claim.</p>",
       '<button class="primary-btn" type="button" id="watch-btn">Watch</button>',
       '<p class="muted" id="watch-status"></p>'
     ].join(""));
@@ -411,7 +447,7 @@
         }
         clearInterval(watchTimer);
         watchTimer = 0;
-        api("/api/game/watch-ad-reward", { method: "POST", body: JSON.stringify({}) })
+        api("/api/game/crash/watch-ad-reward", { method: "POST", body: JSON.stringify({}) })
           .then(function (res) {
             if (!res.body.success) {
               var wait = Math.ceil((res.body.cooldownMs || 0) / 1000);
@@ -419,12 +455,12 @@
               btn.disabled = false;
               return;
             }
-            status.textContent = "+" + res.body.tokensEarned + " coins added.";
+            status.innerHTML = "+" + formatFun(res.body.tokensEarned) + " added.";
             els.giftDot.hidden = true;
             refresh();
           })
           .catch(function () {
-            status.textContent = "Could not credit coins.";
+            status.textContent = "Could not credit FUN$.";
             btn.disabled = false;
           });
       }, 1000);
@@ -432,7 +468,7 @@
   }
 
   function claimEasterEgg() {
-    api("/api/game/pepe-easter-egg", { method: "POST", body: JSON.stringify({}) })
+    api("/api/game/pepe-easter-egg", { method: "POST", body: JSON.stringify({ crash: true }) })
       .then(function (res) {
         setStatus(res.body.message || "Crew reward checked");
         refresh();
@@ -461,13 +497,18 @@
     document.head.appendChild(s);
   }
 
+  function frame() {
+    if (state) render();
+    requestAnimationFrame(frame);
+  }
+
   els.betMinus.addEventListener("click", function () {
-    bet = Math.max(1, bet - (bet > 50 ? 10 : 1));
+    bet = Math.max(1, bet - betStep(bet));
     saveBet();
     render();
   });
   els.betPlus.addEventListener("click", function () {
-    bet = bet + (bet >= 50 ? 10 : 1);
+    bet = bet + betStep(bet);
     saveBet();
     render();
   });
@@ -505,7 +546,7 @@
   });
   window.addEventListener("resize", function () {
     resizeTrail();
-    if (state) drawTrail(state.phase, state.multiplier);
+    if (state) drawTrail(state.phase, liveMult());
   });
 
   setAuto(autoLaunch);
@@ -514,5 +555,6 @@
   setupBanner();
   els.giftDot.hidden = false;
   refresh();
-  setInterval(refresh, 400);
+  setInterval(refresh, 200);
+  requestAnimationFrame(frame);
 })();
