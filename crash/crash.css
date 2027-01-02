@@ -31,7 +31,7 @@ body { overflow-x: hidden; }
   width: min(430px, 100%);
   min-height: 100dvh;
   margin: 0 auto;
-  padding: max(10px, env(safe-area-inset-top)) 12px calc(var(--banner-h) + var(--banner-gap) + 16px + env(safe-area-inset-bottom));
+  padding: max(10px, env(safe-area-inset-top)) 12px 12px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -363,17 +363,20 @@ body { overflow-x: hidden; }
 }
 
 .banner-slot {
-  position: fixed;
-  left: 50%;
-  bottom: env(safe-area-inset-bottom);
-  transform: translateX(-50%);
+  position: relative;
   width: 320px;
   height: 50px;
-  z-index: 20;
+  margin: 4px auto 0;
   background: #0c1224;
   border: 1px dashed rgba(154, 166, 199, 0.45);
-  border-radius: 8px 8px 0 0;
+  border-radius: 8px;
   overflow: hidden;
+}
+.menu-cards {
+  display: block;
+  width: min(430px, 100%);
+  margin: 0 auto;
+  padding: 0 12px calc(28px + env(safe-area-inset-bottom));
 }
 .banner-placeholder {
   height: 100%;
