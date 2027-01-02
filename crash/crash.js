@@ -368,6 +368,9 @@
       '<a href="/crash/">Rainborough Crash: Alley Escape</a>',
       '<a href="/retro-crash">Retro crash</a>',
       '<a href="/games/mines">Mines</a>',
+      '<a class="game-entry" href="https://sound.thesix.work" target="_blank" rel="noopener noreferrer">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></svg>' +
+        "<span>NeuroSync Audio</span></a>",
       '<a class="muted" href="https://shop.thesix.work" target="_blank" rel="noopener noreferrer">Shop · shop.thesix.work</a>'
     ].join(""));
   }
@@ -392,13 +395,45 @@
       '<button class="sheet-link" type="button" id="open-packs">Token packs</button>',
       '<button class="sheet-link" type="button" id="open-gift">Watch for FUN$</button>',
       '<a href="https://shop.thesix.work" target="_blank" rel="noopener noreferrer">+ SHOP</a>',
+      '<form class="redeem-form" id="tester-redeem">',
+      '<label for="tester-code">Tester redeem code</label>',
+      '<input id="tester-code" name="code" type="text" autocomplete="off" spellcheck="false" placeholder="Enter code">',
+      '<button class="sheet-link" type="submit">Redeem FUN$</button>',
+      '<p class="muted">Play money only. One redeem per device.</p>',
+      '<p class="muted" id="tester-redeem-status" role="status"></p>',
+      "</form>",
       '<a href="/">Back to the main game</a>',
       '<p class="muted">Rainborough Crash: Alley Escape. Guest FUN$ stays on this device. Type alley or tap the raccoon five times for the Crew secret.</p>'
     ].join(""));
     var packs = document.getElementById("open-packs");
     var gift = document.getElementById("open-gift");
+    var redeem = document.getElementById("tester-redeem");
     if (packs) packs.onclick = tokenPacks;
     if (gift) gift.onclick = giftPanel;
+    if (redeem) redeem.onsubmit = redeemTester;
+  }
+
+  function redeemTester(ev) {
+    ev.preventDefault();
+    var input = document.getElementById("tester-code");
+    var status = document.getElementById("tester-redeem-status");
+    var code = input ? String(input.value || "").trim() : "";
+    if (!code) {
+      if (status) status.textContent = "Enter a tester code.";
+      return;
+    }
+    api("/api/game/crash/redeem-tester", { method: "POST", body: JSON.stringify({ code: code }) })
+      .then(function (res) {
+        var msg = (res.body && (res.body.message || res.body.error)) || "Could not redeem that code.";
+        if (status) status.textContent = msg;
+        if (res.ok && res.body && res.body.success) {
+          setStatus(msg);
+          return refresh();
+        }
+      })
+      .catch(function () {
+        if (status) status.textContent = "Could not redeem that code.";
+      });
   }
 
   function tokenPacks() {

@@ -407,6 +407,22 @@
       saveWallet(w2);
       return ok({ success: true, alreadyClaimed: false, tokensAwarded: 500000, adTokens: crashEgg ? w2.crashTokens : w2.tokens, message: crashEgg ? "Pepe says: HODL! FUN$500K is yours." : "Pepe says: HODL! 500,000 tokens are yours." });
     }
+    if (path === "/api/game/crash/redeem-tester") {
+      var expected = String(window.RAINBOROUGH_TESTER_CODE || "").trim();
+      var given = String((body && body.code) || "").trim();
+      var testerFun = Number(window.RAINBOROUGH_TESTER_FUN) || 10000000;
+      var wTester = wallet();
+      if (!expected) return err(400, "Tester codes are not configured.");
+      if (!given) return err(400, "Enter a tester code.");
+      if (given.toUpperCase() !== expected.toUpperCase()) return err(400, "That tester code did not match.");
+      if (wTester.crashTesterRedeemed) {
+        return ok({ success: false, alreadyClaimed: true, tokensAwarded: 0, adTokens: wTester.crashTokens, message: "This device already redeemed the tester FUN$." });
+      }
+      wTester.crashTesterRedeemed = true;
+      wTester.crashTokens += testerFun;
+      saveWallet(wTester);
+      return ok({ success: true, alreadyClaimed: false, tokensAwarded: testerFun, adTokens: wTester.crashTokens, message: "Tester play money added." });
+    }
     if (path === "/api/game/crash/watch-ad-reward") {
       var wCrash = wallet(), nowCrash = Date.now(), crashCooldown = 90000;
       if (wCrash.lastCrashWatchAd && nowCrash - wCrash.lastCrashWatchAd < crashCooldown) {

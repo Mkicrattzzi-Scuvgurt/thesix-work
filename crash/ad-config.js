@@ -8,3 +8,8 @@ window.RAINBOROUGH_ADS = {
   startFun: 1000,
   watchCooldownMs: 90000
 };
+
+/* One-time /crash tester redeem. Change this code before handing it out.
+   FUN$ is pretend play money. Each device can redeem once. */
+window.RAINBOROUGH_TESTER_CODE = "CREW-TESTER-FUN";
+window.RAINBOROUGH_TESTER_FUN = 10000000;
