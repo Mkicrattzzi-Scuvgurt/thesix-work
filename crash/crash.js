@@ -91,7 +91,7 @@
 
   function flightT(mult) {
     var m = Math.max(1, Number(mult) || 1);
-    return Math.max(0.34, Math.min(0.96, 1 - Math.exp(-(m - 1) * 1.28)));
+    return Math.max(0.42, Math.min(0.96, 1 - Math.exp(-(m - 1) * 2.45)));
   }
 
   function placeFlyer(left, top) {
@@ -140,8 +140,8 @@
       fill.addColorStop(0.42, "rgba(120, 128, 146, 0.18)");
       fill.addColorStop(1, "rgba(90, 96, 112, 0.02)");
     } else {
-      fill.addColorStop(0, "rgba(232, 184, 72, 0.42)");
-      fill.addColorStop(0.38, "rgba(168, 122, 46, 0.18)");
+      fill.addColorStop(0, "rgba(232, 184, 72, 0.55)");
+      fill.addColorStop(0.42, "rgba(168, 122, 46, 0.26)");
       fill.addColorStop(1, "rgba(18, 24, 44, 0)");
     }
     ctx.fillStyle = fill;
