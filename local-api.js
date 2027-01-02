@@ -7,16 +7,33 @@
   var WALLET_KEY = "thesix_local_wallet_v1";
   var SESS_KEY = "thesix_local_sessions_v1";
   var ANON_STARTER = 1000, ANON_REFILL = 200;
+  // /crash pretend FUN$ stays separate so the root game keeps its original wallet.
+  // Placeholder start until the owner confirms $1,000 start vs a $1,000 bonus.
+  var CRASH_START_FUN = 1000;
+  var CRASH_WATCH_REWARD = 100;
+  var CRASH_FUN_VERSION = 2;
   var CREDIT_CAP_MIN = 6.0, CREDIT_PER_ROUND = 5.0;
   var HOUSE_EDGE = 0.03;
+  // Alley multiplier curve. Slow hundredths climb, then speed up after SLOW_SECONDS.
+  var SLOW_RATE = 0.05;
+  var SLOW_SECONDS = 15;
+  var MAX_FLIGHT_SECONDS = 40;
+  var MAX_CRASH_MULT = 32.5;
 
   function load(key, dflt) { try { var v = localStorage.getItem(key); return v ? JSON.parse(v) : dflt; } catch (e) { return dflt; } }
   function save(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} }
 
   function wallet() {
     var w = load(WALLET_KEY, null);
-    if (!w) w = { tokens: ANON_STARTER, bestMultiplier: 1, dailyStreak: 0, lastDailyBonus: null, easterEgg: false, activeBet: null, retroBet: null };
+    if (!w) w = { tokens: ANON_STARTER, crashTokens: CRASH_START_FUN, crashFunVersion: CRASH_FUN_VERSION, bestMultiplier: 1, dailyStreak: 0, lastDailyBonus: null, easterEgg: false, activeBet: null, retroBet: null };
+    if (w.crashFunVersion !== CRASH_FUN_VERSION) {
+      w.crashTokens = CRASH_START_FUN;
+      w.crashFunVersion = CRASH_FUN_VERSION;
+      save(WALLET_KEY, w);
+    }
+    if (typeof w.crashTokens !== "number") w.crashTokens = CRASH_START_FUN;
     if (w.tokens <= 0 && !w.activeBet && !w.retroBet) w.tokens = ANON_REFILL; // same auto-refill as Replit guest mode
+    if (w.crashTokens <= 0 && !w.activeBet) w.crashTokens = CRASH_START_FUN;
     return w;
   }
   function saveWallet(w) { save(WALLET_KEY, w); }
@@ -42,6 +59,15 @@
     if (r < 0.9) return +(7.5 + ((r - 0.8) / 0.1) * 5.0).toFixed(2);
     return +(12.5 + ((r - 0.9) / 0.1) * 20.0).toFixed(2);
   }
+  function alleySlowEnd() { return 1 + SLOW_RATE * SLOW_SECONDS; }
+  function alleyMult(seconds) {
+    var t = Math.max(0, Number(seconds) || 0);
+    if (t <= SLOW_SECONDS) return 1 + SLOW_RATE * t;
+    var slowEnd = alleySlowEnd();
+    var span = MAX_FLIGHT_SECONDS - SLOW_SECONDS;
+    var u = Math.min(1, (t - SLOW_SECONDS) / span);
+    return slowEnd * Math.pow(MAX_CRASH_MULT / slowEnd, u);
+  }
 
   // ---- crash rounds: waiting 5s -> flying (+rate/s) -> crashed 4s ----
   function CrashEngine(rate, betKey) {
@@ -58,7 +84,9 @@
   CrashEngine.prototype.mult = function () {
     if (this.phase === "crashed") return this.crashPoint;
     if (this.phase !== "flying" || this.flightStart === null) return 1;
-    return Math.min(this.crashPoint, 1 + this.rate * ((Date.now() - this.flightStart) / 1000));
+    var elapsed = (Date.now() - this.flightStart) / 1000;
+    var grown = this.betKey === "activeBet" ? alleyMult(elapsed) : 1 + this.rate * elapsed;
+    return Math.min(this.crashPoint, grown);
   };
   CrashEngine.prototype.advance = function () {
     var now = Date.now(), w = wallet(), changed = false;
@@ -86,14 +114,23 @@
     this.advance();
     var w = wallet(), bet = w[this.betKey];
     var s = {
-      phase: this.phase, multiplier: +this.mult().toFixed(4), adTokens: w.tokens, pendingWinnings: 0,
+      phase: this.phase, multiplier: +this.mult().toFixed(4),
+      adTokens: this.betKey === "activeBet" ? w.crashTokens : w.tokens, pendingWinnings: 0,
       activeBet: bet ? { adTokensUsed: bet.adTokensUsed, cashedOut: !!bet.cashedOut, cashoutMultiplier: bet.cashoutMultiplier || null } : null,
       crashedAt: this.phase === "crashed" ? this.crashPoint : null,
       history: this.history.slice(),
-      creditCap: CREDIT_CAP_MIN, playerNumber: null, earlyBirdBonus: 0,
+      creditCap: this.betKey === "activeBet" ? null : CREDIT_CAP_MIN, playerNumber: null, earlyBirdBonus: 0,
       serverSeedHash: this.seedHash, roundId: this.id, isGuest: true
     };
-    if (this.rate !== 0.10) { s.growthRate = this.rate; s.serverTime = Date.now(); s.flightStartedAt = this.flightStart; }
+    if (this.betKey === "activeBet") {
+      s.serverTime = Date.now();
+      s.flightStartedAt = this.flightStart;
+      s.curve = { slowRate: SLOW_RATE, slowSeconds: SLOW_SECONDS, maxFlightSeconds: MAX_FLIGHT_SECONDS, maxCrashMult: MAX_CRASH_MULT };
+      s.startFun = CRASH_START_FUN;
+      s.watchReward = CRASH_WATCH_REWARD;
+    } else if (this.rate !== 0.10) {
+      s.growthRate = this.rate; s.serverTime = Date.now(); s.flightStartedAt = this.flightStart;
+    }
     return s;
   };
   CrashEngine.prototype.placeBet = function (stake) {
@@ -101,12 +138,14 @@
     if (!Number.isSafeInteger(stake) || stake < 1) return err(400, "Invalid request");
     if (this.phase !== "waiting" || Date.now() >= this.waitingUntil) return err(400, "Can only place bets while waiting for next round.");
     var w = wallet();
+    var crash = this.betKey === "activeBet";
+    var balance = crash ? w.crashTokens : w.tokens;
     if (w[this.betKey]) return err(400, "You already have an active bet.");
-    if (w.tokens < stake) return err(400, "Not enough ad tokens.");
-    w.tokens -= stake;
+    if (balance < stake) return err(400, "Not enough ad tokens.");
+    if (crash) w.crashTokens -= stake; else w.tokens -= stake;
     w[this.betKey] = { adTokensUsed: stake, cashedOut: false, cashoutMultiplier: null };
     saveWallet(w);
-    return ok({ success: true, adTokensRemaining: w.tokens, message: "Bet placed with " + stake + " ad token" + (stake > 1 ? "s" : "") + ". Good luck!" });
+    return ok({ success: true, adTokensRemaining: crash ? w.crashTokens : w.tokens, message: crash ? "Bet placed. Good luck!" : "Bet placed with " + stake + " ad token" + (stake > 1 ? "s" : "") + ". Good luck!" });
   };
   CrashEngine.prototype.cashout = function () {
     this.advance();
@@ -114,13 +153,14 @@
     var w = wallet(), bet = w[this.betKey];
     if (!bet) return err(400, "No active bet to cash out.");
     if (bet.cashedOut) return err(400, "Already cashed out.");
-    var mult = Math.min(this.mult(), CREDIT_CAP_MIN);
+    var rawMult = this.mult();
+    var mult = this.betKey === "activeBet" ? rawMult : Math.min(rawMult, CREDIT_CAP_MIN);
     bet.cashedOut = true; bet.cashoutMultiplier = +mult.toFixed(4);
-    var won = Math.round(bet.adTokensUsed * mult);
-    w.tokens += won;
+    var won = this.betKey === "activeBet" ? +(bet.adTokensUsed * mult).toFixed(4) : Math.round(bet.adTokensUsed * mult);
+    if (this.betKey === "activeBet") w.crashTokens += won; else w.tokens += won;
     if (mult > w.bestMultiplier) w.bestMultiplier = +mult.toFixed(4);
     saveWallet(w);
-    return ok({ success: true, multiplier: +mult.toFixed(4), tokensWon: won, adTokensRemaining: w.tokens, adsRequired: 0, payout: 0, message: "Cashed out at " + mult.toFixed(2) + "x! +" + won + " tokens." });
+    return ok({ success: true, multiplier: +mult.toFixed(4), tokensWon: won, adTokensRemaining: this.betKey === "activeBet" ? w.crashTokens : w.tokens, adsRequired: 0, payout: 0, message: this.betKey === "activeBet" ? "Cashed out at " + mult.toFixed(2) + "x!" : "Cashed out at " + mult.toFixed(2) + "x! +" + won + " tokens." });
   };
   var airplane = new CrashEngine(0.10, "activeBet");
   var retro = new CrashEngine(0.08, "retroBet");
@@ -360,9 +400,28 @@
     }
     if (path === "/api/game/pepe-easter-egg") {
       var w2 = wallet();
-      if (w2.easterEgg) return ok({ success: true, alreadyClaimed: true, tokensAwarded: 0, adTokens: w2.tokens, message: "Pepe already shared this Easter egg with you." });
-      w2.easterEgg = true; w2.tokens += 500000; saveWallet(w2);
-      return ok({ success: true, alreadyClaimed: false, tokensAwarded: 500000, adTokens: w2.tokens, message: "Pepe says: HODL! 500,000 tokens are yours." });
+      var crashEgg = !!(body && body.crash);
+      if (w2.easterEgg) return ok({ success: true, alreadyClaimed: true, tokensAwarded: 0, adTokens: crashEgg ? w2.crashTokens : w2.tokens, message: "Pepe already shared this Easter egg with you." });
+      w2.easterEgg = true;
+      if (crashEgg) w2.crashTokens += 500000; else w2.tokens += 500000;
+      saveWallet(w2);
+      return ok({ success: true, alreadyClaimed: false, tokensAwarded: 500000, adTokens: crashEgg ? w2.crashTokens : w2.tokens, message: crashEgg ? "Pepe says: HODL! FUN$500K is yours." : "Pepe says: HODL! 500,000 tokens are yours." });
+    }
+    if (path === "/api/game/crash/watch-ad-reward") {
+      var wCrash = wallet(), nowCrash = Date.now(), crashCooldown = 90000;
+      if (wCrash.lastCrashWatchAd && nowCrash - wCrash.lastCrashWatchAd < crashCooldown) {
+        return ok({ success: false, tokensEarned: 0, adTokens: wCrash.crashTokens, cooldownMs: crashCooldown - (nowCrash - wCrash.lastCrashWatchAd), message: "Come back after the cooldown for more free coins." });
+      }
+      wCrash.crashTokens += CRASH_WATCH_REWARD; wCrash.lastCrashWatchAd = nowCrash; saveWallet(wCrash);
+      return ok({ success: true, tokensEarned: CRASH_WATCH_REWARD, adTokens: wCrash.crashTokens, cooldownMs: crashCooldown, message: "Free coins added." });
+    }
+    if (path === "/api/game/watch-ad-reward") {
+      var w3 = wallet(), nowAd = Date.now(), cooldown = 90000, reward = 100;
+      if (w3.lastWatchAd && nowAd - w3.lastWatchAd < cooldown) {
+        return ok({ success: false, tokensEarned: 0, adTokens: w3.tokens, cooldownMs: cooldown - (nowAd - w3.lastWatchAd), message: "Come back after the cooldown for more free coins." });
+      }
+      w3.tokens += reward; w3.lastWatchAd = nowAd; saveWallet(w3);
+      return ok({ success: true, tokensEarned: reward, adTokens: w3.tokens, cooldownMs: cooldown, message: "Free coins added." });
     }
     if (path.indexOf("/api/mines/") === 0) return mines(path.slice(10), body);
     if (path === "/api/plinko/drop") return plinko(body);

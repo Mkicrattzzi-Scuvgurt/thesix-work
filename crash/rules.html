@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover" />
+    <title>How it works · Rainborough Crash</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="/dandelion-icon-32.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/crash/crash.css" />
+    <script src="/local-api.js"></script>
+    <script src="/crash/ad-config.js"></script>
+    <script src="/crash/fun-format.js"></script>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <a class="icon-btn" href="/crash/" aria-label="Back to the game">←</a>
+        <div class="balance-pill" title="FUN$ balance">
+          <span class="coin" aria-hidden="true"></span>
+          <span id="rules-balance"></span>
+        </div>
+      </header>
+      <section class="panel rules-panel" style="padding:18px 16px 22px; min-height:auto;">
+        <div class="rules-page">
+          <h2 style="margin:0;font-size:26px;">How it works</h2>
+          <h3>Pretend currency</h3>
+          <p><span id="rules-unit"></span> is play money. It has no cash value, and it cannot be withdrawn, sold, or exchanged for money or prizes.</p>
+          <h3>How you get it</h3>
+          <ul>
+            <li>A new player starts with <span id="rules-start"></span>.</li>
+            <li>The gift box lets you watch the rewarded slot, then claim <span id="rules-reward"></span>. A short cooldown starts after each claim.</li>
+            <li>If the balance reaches zero, it refills to the starting amount.</li>
+          </ul>
+          <h3>Rounds and cash-outs</h3>
+          <ul>
+            <li>Place a bet while the round is waiting, then launch.</li>
+            <li>The multiplier starts at 1.00x and climbs. It rises slowly at first, one hundredth at a time, then speeds up.</li>
+            <li>Cash out before the crash to keep the bet times the multiplier showing at that moment.</li>
+            <li>If the round crashes before you cash out, that bet is lost.</li>
+            <li>Cash-out pays the bet times the multiplier showing when you cash out.</li>
+          </ul>
+          <p><a href="/crash/" style="color:#ffe08a;">Back to Alley Escape</a></p>
+        </div>
+      </section>
+    </div>
+    <script>
+      (function () {
+        var ADS = window.RAINBOROUGH_ADS || {};
+        var formatFun = window.CrashFun.format;
+        var start = ADS.startFun || 1000;
+        var reward = ADS.watchRewardTokens || 100;
+        document.getElementById("rules-unit").innerHTML = '<span class="fun-amt"><span class="fun-tag">FUN</span>$</span>';
+        document.getElementById("rules-start").innerHTML = formatFun(start);
+        document.getElementById("rules-reward").innerHTML = formatFun(reward);
+        fetch("/api/game/state").then(function (res) { return res.json(); }).then(function (state) {
+          if (state.startFun) {
+            start = state.startFun;
+            document.getElementById("rules-start").innerHTML = formatFun(start);
+          }
+          if (state.watchReward) {
+            reward = state.watchReward;
+            document.getElementById("rules-reward").innerHTML = formatFun(reward);
+          }
+          document.getElementById("rules-balance").innerHTML = formatFun(state.adTokens || 0);
+        }).catch(function () {
+          document.getElementById("rules-balance").innerHTML = formatFun(start);
+        });
+      })();
+    </script>
+  </body>
+</html>
