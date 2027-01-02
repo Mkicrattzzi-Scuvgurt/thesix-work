@@ -121,27 +121,39 @@
     }
     var tEnd = flightT(phase === "crashed" ? (state && state.crashedAt) || mult : mult);
     var crashed = phase === "crashed";
-    ctx.beginPath();
     var p0 = curvePoint(0, w, h);
+    var tip = curvePoint(tEnd, w, h);
+    ctx.save();
+    ctx.beginPath();
     ctx.moveTo(p0.x, p0.y);
     for (var i = 1; i <= 64; i++) {
       var p = curvePoint((tEnd * i) / 64, w, h);
       ctx.lineTo(p.x, p.y);
     }
-    ctx.lineTo(curvePoint(tEnd, w, h).x, h);
+    ctx.lineTo(tip.x, h);
     ctx.lineTo(p0.x, h);
     ctx.closePath();
-    var fill = ctx.createLinearGradient(0, h * 0.32, 0, h);
+    ctx.clip();
+    var fill = ctx.createLinearGradient(0, Math.min(tip.y, p0.y) - 6, 0, h);
     if (crashed) {
-      fill.addColorStop(0, "rgba(176, 182, 196, 0.42)");
-      fill.addColorStop(1, "rgba(90, 96, 112, 0.06)");
+      fill.addColorStop(0, "rgba(176, 182, 196, 0.46)");
+      fill.addColorStop(0.42, "rgba(120, 128, 146, 0.18)");
+      fill.addColorStop(1, "rgba(90, 96, 112, 0.02)");
     } else {
-      fill.addColorStop(0, "rgba(240, 193, 77, 0.55)");
-      fill.addColorStop(0.45, "rgba(196, 146, 48, 0.22)");
-      fill.addColorStop(1, "rgba(240, 193, 77, 0.04)");
+      fill.addColorStop(0, "rgba(232, 184, 72, 0.42)");
+      fill.addColorStop(0.38, "rgba(168, 122, 46, 0.18)");
+      fill.addColorStop(1, "rgba(18, 24, 44, 0)");
     }
     ctx.fillStyle = fill;
-    ctx.fill();
+    ctx.fillRect(0, 0, w, h);
+    var fadeW = Math.max(26, w * 0.08);
+    var fade = ctx.createLinearGradient(tip.x - fadeW, 0, tip.x + 1, 0);
+    fade.addColorStop(0, "rgba(0, 0, 0, 0)");
+    fade.addColorStop(1, "rgba(0, 0, 0, 0.92)");
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.fillStyle = fade;
+    ctx.fillRect(tip.x - fadeW, 0, fadeW + 3, h);
+    ctx.restore();
 
     ctx.beginPath();
     ctx.moveTo(p0.x, p0.y);
@@ -158,7 +170,6 @@
     ctx.stroke();
     ctx.shadowBlur = 0;
 
-    var tip = curvePoint(tEnd, w, h);
     if (crashed) {
       if (!fallStarted) {
         els.flyer.style.transition = "none";
